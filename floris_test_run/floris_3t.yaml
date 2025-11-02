@@ -1,0 +1,69 @@
+name: "V136 three-turbine inline wake demo"
+description: "Three turbines inline at 6D spacing; wind 270°; V136 custom turbine"
+floris_version: "v4"
+
+logging:
+  console:
+    enable: true
+    level: "INFO"
+  file:
+    enable: false
+    level: "INFO"
+
+solver:
+  type: "turbine_grid"
+  turbine_grid_points: 3
+
+farm:
+  # 3 turbines inline, 6D spacing (D=136 m ⇒ 816 m)
+  layout_x: [0.0, 816.0, 1632.0]
+  layout_y: [0.0, 0.0, 0.0]
+
+  # Path to folder that contains your turbine YAML(s).
+  # This path is resolved relative to the **running script**.
+  turbine_library_path: "turbine_library"
+
+  # First entry loads the custom V136 definition directly; subsequent strings reuse the cached type.
+  turbine_type:
+    - !include turbine_library/Vestas_V136_3.45MW.yaml
+    - "Vestas_V136_3.45MW"
+    - "Vestas_V136_3.45MW"
+
+flow_field:
+  air_density: 1.225
+  reference_wind_height: -1
+  wind_speeds: [8.0]
+  wind_directions: [270.0]
+  turbulence_intensities: [0.08]
+  wind_shear: 0.12
+  wind_veer: 0.0
+
+wake:
+  model_strings:
+    velocity_model: "empirical_gauss"
+    deflection_model: "empirical_gauss"
+    turbulence_model: "wake_induced_mixing"
+    combination_model: "sosfs"
+  enable_secondary_steering: false
+  enable_yaw_added_recovery: false
+  enable_active_wake_mixing: false
+  enable_transverse_velocities: false
+  wake_velocity_parameters:
+    empirical_gauss:
+      wake_expansion_rates: [0.023, 0.008]
+      breakpoints_D: [10]
+      sigma_0_D: 0.28
+      smoothing_length_D: 2.0
+      mixing_gain_velocity: 2.0
+      awc_wake_exp: 1.2
+      awc_wake_denominator: 400
+  wake_deflection_parameters:
+    empirical_gauss:
+      horizontal_deflection_gain_D: 3.0
+      vertical_deflection_gain_D: -1
+      deflection_rate: 22
+      mixing_gain_deflection: 0.0
+      yaw_added_mixing_gain: 0.0
+  wake_turbulence_parameters:
+    wake_induced_mixing:
+      atmospheric_ti_gain: 0.0

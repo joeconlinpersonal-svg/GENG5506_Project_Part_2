@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+# FLORIS v4.x demo: 3-turbine inline wake interaction (hub-height plan view)
+# Requirements: floris, matplotlib
+# Files expected in the same folder:
+#   - floris_3t.yaml      (main config with layout, wake models, flow)
+#   - my_turbine.yaml     (your V136 turbine, referenced by !include)
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+from floris import FlorisModel
+import floris.layout_visualization as layoutviz
+from floris.flow_visualization import visualize_cut_plane
+
+def main(cfg_path="floris_3t.yaml"):
+    # Load model from YAML (uses your !include for the V136 turbine)
+    fmodel = FlorisModel(cfg_path)
+
+    # (Optional) confirm we’re running the single wind case you expect.
+    # You can also override here if you want:
+    # fmodel.set(wind_speeds=[8.0], wind_directions=[270.0], turbulence_intensities=[0.08])
+
+    # --- Run with wakes ---
+    fmodel.run()
+
+    # Turbine & farm power WITH wakes
+    tp_with = fmodel.get_turbine_powers().squeeze()   # shape (n_turbines,) for single findex
+    farm_with = fmodel.get_farm_power().squeeze()     # scalar for single findex
+
+    # --- Run with wakes disabled (baseline) ---
+    fmodel.run_no_wake()
+    tp_nowake = fmodel.get_turbine_powers().squeeze()
+    farm_nowake = fmodel.get_farm_power().squeeze()
+
+    # Wake losses
+    tp_loss = tp_nowake - tp_with
+    farm_loss = farm_nowake - farm_with
+    farm_loss_pct = 100.0 * (farm_loss / farm_nowake) if farm_nowake > 0 else np.nan
+
+    # Pretty print
+    nT = tp_with.size
+    MW = 1e6  # convert from watts to megawatts
+    print("\n=== FLORIS 3-turbine inline demo ===")
+    print(f"Turbines: {nT}")
+    for i in range(nT):
+        print(
+            f"T{i+1}: With wakes = {tp_with[i]/MW:.3f} MW | No-wake = {tp_nowake[i]/MW:.3f} MW | "
+            f"Loss = {tp_loss[i]/MW:.3f} MW"
+        )
+    print(
+        f"\nFarm: With wakes = {farm_with/MW:.3f} MW | No-wake = {farm_nowake/MW:.3f} MW | "
+        f"Loss = {farm_loss/MW:.3f} MW ({farm_loss_pct:.1f}%)"
+    )
+
+    # --- Visualize hub-height horizontal plane ---
+    # Use hub height of the (single) turbine definition: FLORIS will use that if reference_wind_height = -1
+    # Choose a resolution that’s fast but shows the wake clearly
+    # Use the actual hub height so the shear profile stays finite (avoids z=-1 power warnings).
+    hub_height = float(fmodel.core.farm.hub_heights[0, 0])
+    horizontal_plane = fmodel.calculate_horizontal_plane(
+        x_resolution=250,
+        y_resolution=150,
+        height=hub_height,
+    )
+    fig, ax = plt.subplots(figsize=(9, 5.5))
+    visualize_cut_plane(
+        horizontal_plane,
+        ax=ax,
+        label_contours=False,
+        color_bar=True,
+        title="Hub-height flow (m/s) with rotor overlays",
+    )
+    layoutviz.plot_turbine_rotors(fmodel, ax=ax)
+    layoutviz.plot_turbine_labels(fmodel, ax=ax, plotting_dict={"fontsize": 8})
+
+    ax.set_aspect("equal")
+    ax.set_xlabel("x (m)")
+    ax.set_ylabel("y (m)")
+    ax.grid(True, alpha=0.2)
+    plt.tight_layout()
+    plt.show()
+
+if __name__ == "__main__":
+    main()

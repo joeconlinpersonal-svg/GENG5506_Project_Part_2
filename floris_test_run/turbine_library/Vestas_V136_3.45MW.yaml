@@ -1,0 +1,19 @@
+# my_turbine.yaml
+turbine_type: "Vestas_V136_3.45MW"
+hub_height: 112.0
+rotor_diameter: 136.0
+TSR: 8.0
+operation_model: "simple"
+
+power_thrust_table:
+  # Reference conditions for these curves:
+  ref_air_density: 1.225
+  ref_tilt: 0.0
+  # Cosine loss exponents for yaw/tilt (defaults shown)
+  cosine_loss_exponent_yaw: 1.88
+  cosine_loss_exponent_tilt: 0.0
+
+  # Data (must be equal-length lists; power in kW; wind_speed in m/s)
+  wind_speed: [0.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0, 21.0, 22.5]
+  power:      [0.0, 34.5, 211.8, 472.6, 850.7, 1377.0, 2058.0, 2854.0, 3414.6, 3450.0, 3450.0, 3450.0, 3450.0, 3450.0, 3450.0, 3450.0, 3450.0, 3450.0, 3450.0, 3450.0, 3450.0]
+  thrust_coefficient: [0.0, 0.156, 0.42, 0.505, 0.52, 0.535, 0.535, 0.52, 0.434, 0.371, 0.337, 0.309, 0.284, 0.264, 0.246, 0.231, 0.219, 0.208, 0.199, 0.192, 0.183]
